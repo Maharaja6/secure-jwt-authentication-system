@@ -1,163 +1,130 @@
 # SecureAuth — JWT Authentication System
 
-A full-stack account authentication project built with React, FastAPI, JWT and MySQL. This revision keeps the original stack and core registration/login/profile workflow while tightening the API configuration and rebuilding the interface around a quieter, more practical product layout.
+A full-stack authentication application built with React, FastAPI, JWT, bcrypt/Passlib, Axios and a MySQL-compatible database (TiDB Cloud).
 
-## What changed in this revision
+## Features
 
-### Backend
-- Moved JWT and database configuration to environment variables; no secret or database password is committed.
-- Added issuer, audience, expiry and subject checks to signed JWT validation.
-- Changed browser authentication to an `HttpOnly` access-token cookie so frontend JavaScript cannot read the access token.
-- Added a separate CSRF cookie and request-header check for logout.
-- Added Pydantic validation for usernames and passwords.
-- Added duplicate-username handling and consistent database connection cleanup/rollback.
-- Added `/health` and `/auth/session` endpoints.
-- Added basic per-process rate limits for registration and login.
-- Kept parameterized SQL statements and cookie-based session verification.
-
-### Frontend
-- Replaced the production-only API URL with `VITE_API_URL`.
-- Added session verification on initial page load; the app no longer trusts the presence of a browser-stored token.
-- Reworked login and registration as accessible forms with keyboard submission, useful validation and loading/error states.
-- Added a shared CSRF bootstrap request and automatic one-time recovery from stale CSRF tokens, so users can retry login without refreshing the page.
-- Rebuilt the dashboard with accurate MySQL/JWT details and responsive layouts.
-- Removed the old SQLite labels and unused placeholder profile component.
-
-### Design direction
-The interface uses a restrained forest-green and warm-neutral palette, simple line icons, a clear typographic hierarchy and purposeful spacing. It avoids decorative gradients, excessive motion and placeholder metrics.
+- User registration with username/password validation
+- bcrypt password hashing
+- JWT access tokens returned by the login API
+- Protected `/profile` and `/auth/session` endpoints using `Authorization: Bearer <token>`
+- Parameterized SQL queries and duplicate-username handling
+- Environment-based configuration and verified TLS for remote MySQL-compatible databases
+- CORS restricted to configured frontend origins
+- Basic registration/login rate limits
 
 ## Project structure
 
 ```text
-secureauth/
+SecureAuth/
 ├── backend/
 │   ├── auth.py
 │   ├── config.py
 │   ├── database.py
 │   ├── main.py
 │   ├── models.py
-│   ├── check_db.py
 │   ├── requirements.txt
 │   └── .env.example
 ├── frontend/
 │   ├── src/
+│   │   ├── api.js
 │   │   ├── App.jsx
 │   │   ├── Dashboard.jsx
 │   │   ├── Login.jsx
-│   │   ├── Navbar.jsx
 │   │   ├── Register.jsx
-│   │   ├── api.js
-│   │   ├── index.css
-│   │   └── main.jsx
-│   ├── .env.example
-│   └── package.json
+│   │   └── ...
+│   └── .env.example
 └── README.md
 ```
 
-## Requirements
-
-- Python 3.11 or 3.12
-- Node.js 20.19+ or 22.12+
-- MySQL 8+ (or a compatible MySQL server)
-
-## 1. Create the MySQL database
-
-In MySQL Workbench, run:
-
-```sql
-CREATE DATABASE secureauth CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-Use your existing database name instead if your users table is already stored elsewhere. The API creates the `users` table at startup when it does not exist.
-
-## 2. Configure the backend
-
-```bash
-cd backend
-python -m venv .venv
-```
-
-Windows PowerShell / CMD:
+## Backend setup (Windows)
 
 ```powershell
+cd backend
+python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env
 ```
 
-Edit `backend/.env`. Generate a fresh secret with:
+Edit `backend/.env` with your database and JWT settings. Generate a JWT secret:
 
-```bash
+```powershell
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Set the output as `JWT_SECRET_KEY`. Set your MySQL host, port, username, password and database name. Keep `.env` private and do not commit it.
+Run the backend from the `backend` folder:
 
-Start the API from the `backend` folder:
-
-```bash
-uvicorn main:app --reload --env-file .env
+```powershell
+uvicorn main:app --reload
 ```
 
-API docs: `http://127.0.0.1:8000/docs`. The browser flow uses cookies and CSRF validation; use a cookie-aware API client for manual protected-route testing.
+API docs: `http://127.0.0.1:8000/docs`
 
-## 3. Configure the frontend
+## Frontend setup
 
 Open another terminal:
 
-```bash
+```powershell
 cd frontend
 copy .env.example .env
 npm install
 npm run dev
 ```
 
-The frontend runs at `http://localhost:5173` by default. `VITE_API_URL` should point to the backend origin, without a trailing slash.
+Set `VITE_API_URL` in `frontend/.env` to `http://127.0.0.1:8000` for local development.
 
-## 4. Production configuration
+## Backend environment variables
 
-Set these environment variables in the backend hosting service:
+Configure these in `backend/.env` locally and in Render's Environment settings:
 
-- `JWT_SECRET_KEY`: a new random secret, at least 32 characters.
+- `JWT_SECRET_KEY`: a random secret with at least 32 characters.
 - `JWT_ISSUER=secureauth-api`
 - `JWT_AUDIENCE=secureauth-web`
 - `ACCESS_TOKEN_EXPIRE_MINUTES=30`
-- `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`: your MySQL connection values.
-- `COOKIE_SECURE=true`
-- `FRONTEND_ORIGINS`: exact deployed frontend origin, e.g. `https://your-frontend.onrender.com`.
+- `DB_HOST`: TiDB Cloud public endpoint.
+- `DB_PORT=4000` for the TiDB Cloud instance.
+- `DB_USER`, `DB_PASSWORD`: TiDB credentials.
+- `DB_NAME=secureauth`: use the separate SecureAuth database, not the Student Management database.
+- `DB_SSL_CA`: path to the TiDB CA certificate file.
+- `FRONTEND_ORIGINS`: exact deployed frontend origin, for example `https://your-app.vercel.app`.
 
-Set `VITE_API_URL` in the frontend hosting service to the deployed backend origin, e.g. `https://your-backend.onrender.com`. Rebuild/redeploy the frontend after changing this variable.
-
-Because the browser uses cookies, keep the frontend and API on HTTPS in production and configure the exact allowed frontend origin. If you use a different domain arrangement, review cookie `SameSite` and CSRF settings before deployment.
+For Render, add the TiDB CA certificate as a Secret File and set `DB_SSL_CA` to the mounted file path shown by Render. Do not commit database credentials, `.env`, or private keys. The public CA certificate is not a password, but keep the `certs/` directory ignored by Git and configure the Render Secret File separately.
 
 ## Authentication flow
 
-1. Registration validates input and stores a bcrypt password hash in MySQL.
-2. Login verifies the submitted password and issues a signed, short-lived JWT.
-3. The API places the JWT in an `HttpOnly` cookie; JavaScript cannot read the access token.
-4. The frontend asks `/auth/session` to verify the session on page load.
-5. Protected endpoints validate the JWT signature, expiry, issuer and audience.
-6. The frontend obtains a CSRF cookie and matching token from `/auth/csrf`; a shared in-flight request prevents duplicate initialization. It keeps the non-secret token in memory and sends it in a request header. If the API reports a CSRF mismatch, the frontend refreshes the token and retries that request once automatically. Login, registration and logout require the matching cookie/header pair. Logout clears both cookies.
+1. React sends registration data to `POST /register`.
+2. FastAPI validates the data, hashes the password with bcrypt and stores the hash in the `users` table.
+3. React sends username/password to `POST /login` as form-encoded data.
+4. FastAPI verifies the submitted password against the stored hash.
+5. On success, FastAPI returns `access_token`, `token_type` and `username` as JSON.
+6. The frontend stores the token in `sessionStorage`.
+7. Axios adds `Authorization: Bearer <token>` to API requests.
+8. FastAPI's OAuth2 Bearer dependency extracts and verifies the JWT before returning protected data.
+9. Logout removes the token from the browser's `sessionStorage`.
 
-## Important security notes
+This project uses an explicit Bearer Authorization header rather than an automatically attached authentication cookie. Therefore, it does not use a CSRF cookie/token flow. Keep the token out of URLs and never log it. `sessionStorage` limits persistence to the current browser tab session, but JavaScript can access it; protect the frontend against XSS and use HTTPS.
 
-- Rotate any JWT secret that was previously committed or shared. Existing sessions signed with the old key will stop working after rotation.
-- If a real database password or production secret was ever committed to Git, rotate it; deleting it from the latest source is not enough to remove it from Git history.
-- The included `slowapi` limiter uses in-process memory. It is useful for a single API process/demo deployment, but it is not a shared production rate limiter across multiple workers or instances. Use a Redis-backed limiter or an edge/WAF rule for a scaled deployment.
-- This project is an educational authentication implementation, not a substitute for a security review before handling sensitive production accounts.
+## API endpoints
 
-## Verification checklist
+- `POST /register` — create a user account (JSON body).
+- `POST /login` — verify credentials and return a JWT (form-urlencoded body).
+- `GET /auth/session` — return the current authenticated username.
+- `GET /profile` — protected profile endpoint.
+- `GET /health` — database connectivity check.
 
-- [ ] Create a user with a valid password.
-- [ ] Confirm duplicate usernames return HTTP 409.
-- [ ] Confirm invalid usernames/passwords are rejected.
-- [ ] Sign in and confirm `/auth/session` returns the username.
-- [ ] Open `/profile` without a cookie and confirm HTTP 401.
-- [ ] Wait for expiry or use a test token and confirm expired tokens are rejected.
-- [ ] Sign out and confirm the session is cleared.
-- [ ] Confirm the browser cannot read the `access_token` cookie (HttpOnly).
-- [ ] Confirm the frontend is using the intended backend URL.
+## Deployment notes
 
-## Original project
+- Render backend start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Render build command: `pip install -r requirements.txt`
+- Render Python version: `3.12.11`
+- Vercel frontend environment variable: `VITE_API_URL=https://secure-jwt-authentication-system-backend.onrender.com`
+- Render `FRONTEND_ORIGINS` must contain the exact Vercel frontend origin, with no trailing slash.
+- Keep the database set to the TiDB `secureauth` database. Do not change the Student Management database.
+- If you change `VITE_API_URL`, redeploy the Vercel frontend so the build picks up the new value.
 
-This revision is based on the uploaded Secure JWT Authentication System project. The existing React + FastAPI + MySQL stack and core learning objective have been retained.
+## Important limitations
+
+- Logout removes the token from this browser; because JWTs are stateless, a copied token remains valid until its expiry. This implementation does not include a server-side token revocation list.
+- The included SlowAPI limits are stored in process memory and are suitable only as a basic single-instance safeguard, not as a distributed rate limiter.
+- This is an educational authentication project; review it before using it for sensitive production accounts.

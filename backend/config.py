@@ -11,13 +11,6 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(dotenv_path=BASE_DIR / ".env")
 
 
-def _bool_env(name: str, default: bool = False) -> bool:
-    value = os.getenv(name)
-    if value is None:
-        return default
-    return value.strip().lower() in {"1", "true", "yes", "on"}
-
-
 @dataclass(frozen=True)
 class Settings:
     app_name: str = os.getenv("APP_NAME", "SecureAuth")
@@ -35,8 +28,6 @@ class Settings:
     db_password: str = os.getenv("DB_PASSWORD", "")
     db_name: str = os.getenv("DB_NAME", "")
     db_ssl_ca: str = os.getenv("DB_SSL_CA", "")
-
-    cookie_secure: bool = _bool_env("COOKIE_SECURE", False)
 
     frontend_origins: tuple[str, ...] = tuple(
         origin.strip()

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import API, { setCsrfToken } from "./api";
+import API, { setAuthToken } from "./api";
 
 function EyeIcon({ visible }) {
   return visible ? (
@@ -29,7 +29,7 @@ export default function Login({ onLogin, onCreateAccount }) {
       const { data } = await API.post("/login", body, {
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
       });
-      setCsrfToken(data.csrf_token);
+      setAuthToken(data.access_token);
       setUsername("");
       setPassword("");
       onLogin(data.username || username.trim());
@@ -72,7 +72,7 @@ export default function Login({ onLogin, onCreateAccount }) {
             <button className="primary-button" type="submit" disabled={loading}>{loading ? <><span className="button-spinner" /> Signing in</> : <>Sign in <span aria-hidden="true">↗</span></>}</button>
           </form>
           <p className="switch-copy">New to SecureAuth? <button type="button" className="text-button" onClick={onCreateAccount}>Create an account</button></p>
-          <div className="form-security"><span className="lock-icon">⌑</span> Your session is protected with signed tokens and secure cookies.</div>
+          <div className="form-security"><span className="lock-icon">⌑</span> Your session is protected with a signed JWT Bearer token.</div>
         </div>
       </section>
     </main>

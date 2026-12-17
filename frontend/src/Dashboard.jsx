@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import API, { setCsrfToken } from "./api";
+import API, { setAuthToken } from "./api";
 
 function Icon({ name }) {
   const paths = {
@@ -28,8 +28,7 @@ export default function Dashboard({ username, onLogout }) {
 
   async function logout() {
     setLoggingOut(true);
-    try { await API.post("/logout"); setCsrfToken(""); }
-    catch { setError("We couldn't confirm sign out with the server. Please refresh the page."); setLoggingOut(false); return; }
+    setAuthToken(null);
     onLogout();
   }
 
@@ -38,7 +37,7 @@ export default function Dashboard({ username, onLogout }) {
       <div className="dashboard-topline"><div><p className="eyebrow muted">ACCOUNT OVERVIEW</p><h1>Your workspace</h1><p className="dashboard-subtitle">A clear view of your identity and current session.</p></div><button className="signout-button" onClick={logout} disabled={loggingOut}>{loggingOut ? "Signing out…" : "Sign out"}<span aria-hidden="true">↗</span></button></div>
       {error && <div className="form-alert dashboard-alert" role="alert">{error}</div>}
       <section className="welcome-card">
-        <div className="welcome-copy"><span className="welcome-label">SIGNED IN AS</span><h2>{profile?.username || username}</h2><p>Your account is active. The API has verified your signed session.</p></div>
+        <div className="welcome-copy"><span className="welcome-label">SIGNED IN AS</span><h2>{profile?.username || username}</h2><p>Your account is active. The API has verified your JWT Bearer token.</p></div>
         <div className="welcome-emblem"><Icon name="shield" /></div>
         <span className="welcome-status"><i /> {loading ? "CHECKING SESSION" : profile ? "SESSION VERIFIED" : "SESSION UNAVAILABLE"}</span>
       </section>

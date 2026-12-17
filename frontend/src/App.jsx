@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import API, { ensureCsrfToken, setCsrfToken } from "./api";
+import API, { getAuthToken, setAuthToken } from "./api";
 import Login from "./Login";
 import Register from "./Register";
 import Dashboard from "./Dashboard";
@@ -12,17 +12,23 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    ensureCsrfToken()
-      .then(() => API.get("/auth/session"))
+    if (!getAuthToken()) {
+      setCheckingSession(false);
+      return () => { active = false; };
+    }
+    API.get("/auth/session")
       .then(({ data }) => { if (active) setUser(data.username); })
-      .catch(() => { if (active) setUser(null); })
+      .catch(() => {
+        setAuthToken(null);
+        if (active) setUser(null);
+      })
       .finally(() => { if (active) setCheckingSession(false); });
     return () => { active = false; };
   }, []);
 
   const handleLogin = (username) => setUser(username);
   const handleLogout = () => {
-    setCsrfToken("");
+    setAuthToken(null);
     setUser(null);
     setView("login");
   };
