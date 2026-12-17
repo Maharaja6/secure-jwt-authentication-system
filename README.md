@@ -1,22 +1,117 @@
-# SecureAuth — JWT Authentication System
+# Secure JWT Authentication System
 
-A full-stack authentication application built with React, FastAPI, JWT, bcrypt/Passlib, Axios and a MySQL-compatible database (TiDB Cloud).
+A full-stack authentication application built with **React, FastAPI, and TiDB**, implementing secure user registration, password hashing, JWT-based authentication, and protected API access.
+
+The application uses **Bearer Token Authentication** to securely authenticate users and authorize access to protected resources.
+
+## Live Demo
+
+- **Frontend:** [SecureAuth Application](https://secure-jwt-authentication-system-frontend.onrender.com)
+- **Backend API:** [FastAPI Backend](https://secure-jwt-authentication-system-backend.onrender.com)
+- **API Documentation:** [Swagger UI](https://secure-jwt-authentication-system-backend.onrender.com/docs)
 
 ## Features
 
-- User registration with username/password validation
-- bcrypt password hashing
-- JWT access tokens returned by the login API
-- Protected `/profile` and `/auth/session` endpoints using `Authorization: Bearer <token>`
-- Parameterized SQL queries and duplicate-username handling
-- Environment-based configuration and verified TLS for remote MySQL-compatible databases
-- CORS restricted to configured frontend origins
-- Basic registration/login rate limits
+- User registration with input validation
+- Secure password hashing using bcrypt
+- User login and credential verification
+- JWT access token generation and validation
+- Bearer token authentication
+- Protected API endpoints
+- Authenticated user dashboard
+- Session verification on page refresh
+- Secure logout and token removal
+- MySQL-compatible TiDB database integration
+- SSL/TLS encrypted database connection
+- Environment-based configuration
+- CORS configuration
+- API rate limiting
 
-## Project structure
+## Tech Stack
+
+### Frontend
+- React
+- Vite
+- JavaScript
+- Axios
+- CSS
+
+### Backend
+- Python
+- FastAPI
+- Uvicorn
+- JWT (JSON Web Token)
+- Python-JOSE
+- Passlib
+- bcrypt
+
+### Database
+- TiDB Cloud (MySQL-compatible)
+
+### Deployment & Tools
+- Git and GitHub
+- Render
+- REST API
+- Swagger UI
+
+## Application Architecture
+
+```text
+          User
+           |
+           v
+    React Frontend
+       (Vite)
+           |
+           | Axios HTTP Requests
+           |
+           v
+      FastAPI Backend
+           |
+           | Authentication
+           | JWT Verification
+           |
+           v
+       TiDB Database
+```
+
+## Authentication Workflow
+
+### 1. User Registration
+- User submits username and password.
+- Backend validates the registration data.
+- Password is hashed using bcrypt.
+- User information is stored in the database.
+
+### 2. User Login
+- User submits login credentials.
+- Backend verifies the password hash.
+- A JWT access token is generated after successful authentication.
+- The token is returned to the frontend.
+
+### 3. Protected API Access
+- Frontend sends the JWT through the Authorization header.
+- Backend validates the token before granting access.
+
+Example:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+### 4. Dashboard Access
+- Authenticated users can access protected dashboard information.
+- The application verifies the session when the page is refreshed.
+
+### 5. Logout
+- The frontend removes the stored authentication token.
+- The user is redirected to the login page.
+
+## Project Structure
 
 ```text
 SecureAuth/
+│
 ├── backend/
 │   ├── auth.py
 │   ├── config.py
@@ -25,106 +120,159 @@ SecureAuth/
 │   ├── models.py
 │   ├── requirements.txt
 │   └── .env.example
+│
 ├── frontend/
 │   ├── src/
-│   │   ├── api.js
 │   │   ├── App.jsx
-│   │   ├── Dashboard.jsx
 │   │   ├── Login.jsx
-│   │   ├── Register.jsx
-│   │   └── ...
+│   │   ├── Dashboard.jsx
+│   │   └── api.js
+│   ├── package.json
 │   └── .env.example
+│
+├── .gitignore
 └── README.md
 ```
 
-## Backend setup (Windows)
+## Local Installation & Setup
 
-```powershell
+### Prerequisites
+
+- Python 3.12
+- Node.js and npm
+- TiDB Cloud account or a compatible MySQL database
+- Git
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Maharaja6/secure-jwt-authentication-system.git
+
+cd secure-jwt-authentication-system
+```
+
+### 2. Backend Setup
+
+```bash
 cd backend
+
 python -m venv .venv
+```
+
+Activate the virtual environment.
+
+**Windows:**
+
+```bash
 .venv\Scripts\activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
-copy .env.example .env
 ```
 
-Edit `backend/.env` with your database and JWT settings. Generate a JWT secret:
+Create a `.env` file using `.env.example` and configure the required database and JWT environment variables.
 
-```powershell
-python -c "import secrets; print(secrets.token_urlsafe(48))"
-```
+Configure your TiDB/MySQL connection and SSL certificate path as required by the backend configuration.
 
-Run the backend from the `backend` folder:
+Start the backend:
 
-```powershell
+```bash
 uvicorn main:app --reload
 ```
 
-API docs: `http://127.0.0.1:8000/docs`
+Backend runs at:
 
-## Frontend setup
+`http://127.0.0.1:8000`
 
-Open another terminal:
+API documentation:
 
-```powershell
+`http://127.0.0.1:8000/docs`
+
+### 3. Frontend Setup
+
+Open a new terminal:
+
+```bash
 cd frontend
-copy .env.example .env
+
 npm install
+```
+
+Create a `.env` file using `.env.example`.
+
+For local development:
+
+```env
+VITE_API_URL=http://127.0.0.1:8000
+```
+
+Start the frontend:
+
+```bash
 npm run dev
 ```
 
-Set `VITE_API_URL` in `frontend/.env` to `http://127.0.0.1:8000` for local development.
+The Vite development server will provide the frontend URL in the terminal.
 
-## Backend environment variables
+## Environment Variables
 
-Configure these in `backend/.env` locally and in Render's Environment settings:
+Configure the following values in the backend `.env` file according to `backend/.env.example`:
 
-- `JWT_SECRET_KEY`: a random secret with at least 32 characters.
-- `JWT_ISSUER=secureauth-api`
-- `JWT_AUDIENCE=secureauth-web`
-- `ACCESS_TOKEN_EXPIRE_MINUTES=30`
-- `DB_HOST`: TiDB Cloud public endpoint.
-- `DB_PORT=4000` for the TiDB Cloud instance.
-- `DB_USER`, `DB_PASSWORD`: TiDB credentials.
-- `DB_NAME=secureauth`: use the separate SecureAuth database, not the Student Management database.
-- `DB_SSL_CA`: path to the TiDB CA certificate file.
-- `FRONTEND_ORIGINS`: exact deployed frontend origin, for example `https://your-app.vercel.app`.
+- Database host, port, username, password, and database name
+- Database SSL CA certificate path
+- JWT secret key
+- JWT issuer and audience
+- Access token expiration
+- Allowed frontend origins
 
-For Render, add the TiDB CA certificate as a Secret File and set `DB_SSL_CA` to the mounted file path shown by Render. Do not commit database credentials, `.env`, or private keys. The public CA certificate is not a password, but keep the `certs/` directory ignored by Git and configure the Render Secret File separately.
+Frontend configuration:
 
-## Authentication flow
+```env
+VITE_API_URL=http://127.0.0.1:8000
+```
 
-1. React sends registration data to `POST /register`.
-2. FastAPI validates the data, hashes the password with bcrypt and stores the hash in the `users` table.
-3. React sends username/password to `POST /login` as form-encoded data.
-4. FastAPI verifies the submitted password against the stored hash.
-5. On success, FastAPI returns `access_token`, `token_type` and `username` as JSON.
-6. The frontend stores the token in `sessionStorage`.
-7. Axios adds `Authorization: Bearer <token>` to API requests.
-8. FastAPI's OAuth2 Bearer dependency extracts and verifies the JWT before returning protected data.
-9. Logout removes the token from the browser's `sessionStorage`.
+**Security Note:** Never commit `.env` files, database credentials, JWT secrets, or private SSL certificates to GitHub.
 
-This project uses an explicit Bearer Authorization header rather than an automatically attached authentication cookie. Therefore, it does not use a CSRF cookie/token flow. Keep the token out of URLs and never log it. `sessionStorage` limits persistence to the current browser tab session, but JavaScript can access it; protect the frontend against XSS and use HTTPS.
+## Deployment
 
-## API endpoints
+The application is deployed using Render.
 
-- `POST /register` — create a user account (JSON body).
-- `POST /login` — verify credentials and return a JWT (form-urlencoded body).
-- `GET /auth/session` — return the current authenticated username.
-- `GET /profile` — protected profile endpoint.
-- `GET /health` — database connectivity check.
+- React frontend: Render
+- FastAPI backend: Render
+- Database: TiDB Cloud
 
-## Deployment notes
+Production environment variables are configured through the hosting platform.
 
-- Render backend start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-- Render build command: `pip install -r requirements.txt`
-- Render Python version: `3.12.11`
-- Vercel frontend environment variable: `VITE_API_URL=https://secure-jwt-authentication-system-backend.onrender.com`
-- Render `FRONTEND_ORIGINS` must contain the exact Vercel frontend origin, with no trailing slash.
-- Keep the database set to the TiDB `secureauth` database. Do not change the Student Management database.
-- If you change `VITE_API_URL`, redeploy the Vercel frontend so the build picks up the new value.
+## Security Considerations
 
-## Important limitations
+- Passwords are stored as bcrypt hashes, not plaintext.
+- JWT tokens are validated before protected resources are accessed.
+- Protected API requests use the Authorization Bearer header.
+- Database connections use SSL/TLS.
+- Sensitive configuration is managed through environment variables.
+- HTTPS is used for production communication.
 
-- Logout removes the token from this browser; because JWTs are stateless, a copied token remains valid until its expiry. This implementation does not include a server-side token revocation list.
-- The included SlowAPI limits are stored in process memory and are suitable only as a basic single-instance safeguard, not as a distributed rate limiter.
-- This is an educational authentication project; review it before using it for sensitive production accounts.
+**Note:** JWT tokens stored in browser-accessible storage require appropriate XSS prevention measures.
+
+## Future Improvements
+
+- Email verification
+- Password reset functionality
+- Refresh token rotation
+- Role-based access control
+- Automated security and integration tests
+- Enhanced monitoring and logging
+
+## Author
+
+**Maharaja**
+
+GitHub: [@Maharaja6](https://github.com/Maharaja6)
+
+---
+
+If you find this project useful, consider giving the repository a ⭐.
+
